@@ -1,0 +1,167 @@
+{
+  "name": "Shopify Product Optimization",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Daily Product Review",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://interstellarfinds.myshopify.com/admin/api/2024-04/products.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "shopifyAccessTokenApi",
+        "method": "GET",
+        "options": {
+          "pagination": {
+            "paginationMode": "responseContainsNextURL",
+            "nextURL": "={{ $response.headers.link }}"
+          }
+        }
+      },
+      "id": "get-products",
+      "name": "Get All Products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "content": "Analyze this product and suggest optimizations:\n\nProduct: {{ JSON.stringify($json) }}\n\nProvide:\n1. SEO-optimized title (max 70 chars)\n2. Compelling product description\n3. Meta description (max 160 chars)\n4. Suggested tags for better discovery\n5. Pricing strategy based on market\n6. Key selling points to highlight"
+            }
+          ]
+        }
+      },
+      "id": "optimize-product",
+      "name": "AI Product Optimization",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://interstellarfinds.myshopify.com/admin/api/2024-04/products/{{ $json.id }}.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "shopifyAccessTokenApi",
+        "method": "PUT",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "product",
+              "value": "={{ JSON.stringify($json.optimized_product) }}"
+            }
+          ]
+        }
+      },
+      "id": "update-product",
+      "name": "Update Product in Shopify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [850, 300],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:4000/api/products/optimization-log",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "product_id",
+              "value": "={{ $json.id }}"
+            },
+            {
+              "name": "original",
+              "value": "={{ JSON.stringify($json.original) }}"
+            },
+            {
+              "name": "optimized",
+              "value": "={{ JSON.stringify($json.optimized) }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "log-optimization",
+      "name": "Log Optimization",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1050, 300]
+    }
+  ],
+  "connections": {
+    "Daily Product Review": {
+      "main": [
+        [
+          {
+            "node": "Get All Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Products": {
+      "main": [
+        [
+          {
+            "node": "AI Product Optimization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Product Optimization": {
+      "main": [
+        [
+          {
+            "node": "Update Product in Shopify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Product in Shopify": {
+      "main": [
+        [
+          {
+            "node": "Log Optimization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "aoscar"
+  },
+  "tags": []
+}

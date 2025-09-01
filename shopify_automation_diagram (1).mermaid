@@ -1,0 +1,214 @@
+graph TB
+    %% Core Shopify Store
+    SHOP[("🛍️ Shopify Store")]
+    
+    %% n8n Hub with AI
+    N8N{{"🤖 n8n + AI<br/>Intelligent Automation<br/>Workflow Engine"}}
+    
+    %% AI Services Layer
+    subgraph AIServices ["🧠 AI Services Layer"]
+        direction LR
+        OPENAI["🔮 OpenAI GPT-4<br/>Content & Analysis"]
+        CLAUDE["💬 Claude API<br/>Customer Support"]
+        REPLICATE["🎨 Replicate/DALL-E<br/>Image Generation"]
+        HUGGING["🤗 HuggingFace<br/>Sentiment Analysis"]
+        WHISPER["🎙️ Whisper API<br/>Voice Processing"]
+        LANGCHAIN["🔗 LangChain<br/>RAG System"]
+        PINECONE["📊 Pinecone<br/>Vector Database"]
+        COHERE["🔍 Cohere<br/>Semantic Search"]
+    end
+    
+    %% AI-Enhanced Triggers
+    subgraph AITriggers ["📡 AI-Enhanced Triggers"]
+        AT1["🛒 Order + AI Analysis"]
+        AT2["📦 Predictive Inventory"]
+        AT3["🛑 Smart Cart Recovery"]
+        AT4["⭐ Review Sentiment"]
+        AT5["👤 Customer Intent"]
+        AT6["💬 AI Chat Support"]
+        AT7["📈 Trend Detection"]
+        AT8["🆕 Product Optimization"]
+    end
+    
+    %% Workflow 1: AI Order Processing
+    subgraph AIWF1 ["🤖 AI-Powered Order Processing"]
+        AI1_START["Order Received"]
+        AI1_ANALYZE["OpenAI Node<br/>Analyze Order Pattern"]
+        AI1_FRAUD["AI Fraud Detection<br/>Risk Scoring"]
+        AI1_PERSONALIZE["Claude Node<br/>Personalized Thank You"]
+        AI1_PREDICT["Function Node<br/>Predict Next Purchase"]
+        AI1_SEGMENT["AI Customer Scoring<br/>LTV Prediction"]
+        AI1_ROUTE["Smart Routing<br/>Fulfillment Center"]
+        AI1_UPSELL["GPT-4 Node<br/>Generate Upsell Email"]
+    end
+    
+    %% Workflow 2: AI Inventory Management
+    subgraph AIWF2 ["📊 Predictive Inventory System"]
+        AI2_START["Daily Cron"]
+        AI2_HISTORY["Get Sales History"]
+        AI2_EXTERNAL["Web Scraping<br/>Market Trends"]
+        AI2_PREDICT["TensorFlow Node<br/>Demand Forecasting"]
+        AI2_SEASONAL["AI Seasonal Analysis"]
+        AI2_OPTIMIZE["Optimization Algorithm<br/>Reorder Points"]
+        AI2_SUPPLIER["AI Supplier Selection"]
+        AI2_PO["Auto-Generate PO<br/>Smart Quantities"]
+    end
+    
+    %% Workflow 3: AI Customer Service
+    subgraph AIWF3 ["💬 AI Customer Service Hub"]
+        AI3_START["Message Received"]
+        AI3_CLASSIFY["Claude Node<br/>Intent Classification"]
+        AI3_SENTIMENT["Sentiment Analysis<br/>Urgency Detection"]
+        AI3_KB["RAG System<br/>Knowledge Base Query"]
+        AI3_GENERATE["GPT-4 Node<br/>Generate Response"]
+        AI3_VOICE["Whisper Node<br/>Voice to Text"]
+        AI3_ESCALATE["Smart Escalation<br/>Human Handoff"]
+        AI3_LEARN["Update Vector DB<br/>Learn from Resolution"]
+    end
+    
+    %% Workflow 4: AI Cart Recovery
+    subgraph AIWF4 ["🛒 Intelligent Cart Recovery"]
+        AI4_START["Cart Abandoned"]
+        AI4_ANALYZE["AI Behavior Analysis<br/>Abandonment Reason"]
+        AI4_PRICE["Price Sensitivity<br/>Detection"]
+        AI4_COPYWRITE["GPT-4 Node<br/>Dynamic Copy"]
+        AI4_DISCOUNT["AI Discount<br/>Optimization"]
+        AI4_TIME["ML Timing<br/>Best Send Time"]
+        AI4_CHANNEL["Channel Selection<br/>Email/SMS/Push"]
+        AI4_AB["Auto A/B Testing<br/>AI Optimization"]
+    end
+    
+    %% Workflow 5: AI Review Management
+    subgraph AIWF5 ["⭐ AI Review Intelligence"]
+        AI5_START["Review Submitted"]
+        AI5_SENTIMENT["Sentiment Analysis<br/>Score 0-100"]
+        AI5_TOPICS["Topic Extraction<br/>Key Issues"]
+        AI5_RESPOND["GPT-4 Node<br/>Auto-Response"]
+        AI5_INSIGHTS["Aggregate Analysis<br/>Product Insights"]
+        AI5_ALERT["Smart Alerts<br/>Critical Issues"]
+        AI5_IMPROVE["AI Suggestions<br/>Product Improvements"]
+        AI5_FAKE["Fake Review<br/>Detection"]
+    end
+    
+    %% Workflow 6: AI Marketing Automation
+    subgraph AIWF6 ["🎯 AI Marketing Engine"]
+        AI6_START["Customer Data"]
+        AI6_PROFILE["AI Profiling<br/>360° View"]
+        AI6_CONTENT["DALL-E Node<br/>Generate Visuals"]
+        AI6_COPY["Claude Node<br/>Ad Copy Generation"]
+        AI6_AUDIENCE["Lookalike AI<br/>Audience Building"]
+        AI6_BUDGET["Budget Optimization<br/>AI Bidding"]
+        AI6_CREATIVE["Dynamic Creative<br/>Optimization"]
+        AI6_REPORT["AI Insights<br/>Performance Analysis"]
+    end
+    
+    %% Workflow 7: AI Analytics & Reporting
+    subgraph AIWF7 ["📈 AI Business Intelligence"]
+        AI7_START["Data Collection"]
+        AI7_CLEAN["AI Data Cleaning<br/>Anomaly Detection"]
+        AI7_ANALYZE["GPT-4 Analysis<br/>Pattern Recognition"]
+        AI7_FORECAST["Time Series AI<br/>Revenue Forecast"]
+        AI7_COMPETE["Competitor Analysis<br/>Web Scraping + AI"]
+        AI7_RECOMMEND["AI Recommendations<br/>Action Items"]
+        AI7_NARRATE["Natural Language<br/>Report Generation"]
+        AI7_PRESENT["Auto-Presentation<br/>Key Insights"]
+    end
+    
+    %% Workflow 8: AI Product Management
+    subgraph AIWF8 ["🎨 AI Product Optimization"]
+        AI8_START["Product Data"]
+        AI8_TITLE["GPT-4 Node<br/>SEO Title Generation"]
+        AI8_DESC["Claude Node<br/>Description Writing"]
+        AI8_TAGS["AI Tagging<br/>Auto-Categorization"]
+        AI8_IMAGE["DALL-E Node<br/>Missing Images"]
+        AI8_PRICE["Dynamic Pricing<br/>AI Optimization"]
+        AI8_BUNDLE["AI Bundle<br/>Recommendations"]
+        AI8_TREND["Trend Prediction<br/>Stock Planning"]
+    end
+    
+    %% AI Knowledge Base
+    subgraph AIKB ["🧠 AI Knowledge Systems"]
+        VECTOR[("Pinecone<br/>Vector Store")]
+        KNOWLEDGE[("Product Knowledge<br/>Graph")]
+        CUSTOMER[("Customer 360<br/>AI Profiles")]
+        MARKET[("Market Intelligence<br/>Competitive Data")]
+    end
+    
+    %% AI Training Pipeline
+    subgraph AITrain ["🔄 Continuous Learning"]
+        COLLECT["Data Collection"]
+        LABEL["Auto-Labeling"]
+        TRAIN["Model Training"]
+        VALIDATE["Validation"]
+        DEPLOY["Model Deployment"]
+        MONITOR["Performance Monitor"]
+    end
+    
+    %% Real-time AI Processing
+    subgraph RealTime ["⚡ Real-Time AI"]
+        STREAM["Event Stream"]
+        PROCESS["Edge AI Processing"]
+        CACHE["Redis AI Cache"]
+        WEBHOOK["Webhook Response"]
+    end
+    
+    %% Main Connections
+    SHOP -.->|Events| AT1 & AT2 & AT3 & AT4 & AT5 & AT6 & AT7 & AT8
+    AT1 & AT2 & AT3 & AT4 & AT5 & AT6 & AT7 & AT8 --> N8N
+    
+    %% AI Service Connections
+    N8N <--> OPENAI & CLAUDE & REPLICATE & HUGGING & WHISPER & LANGCHAIN & PINECONE & COHERE
+    
+    %% Workflow Connections
+    N8N --> AI1_START --> AI1_ANALYZE --> AI1_FRAUD --> AI1_PERSONALIZE
+    AI1_PERSONALIZE --> AI1_PREDICT --> AI1_SEGMENT --> AI1_ROUTE --> AI1_UPSELL
+    
+    N8N --> AI2_START --> AI2_HISTORY --> AI2_EXTERNAL --> AI2_PREDICT
+    AI2_PREDICT --> AI2_SEASONAL --> AI2_OPTIMIZE --> AI2_SUPPLIER --> AI2_PO
+    
+    N8N --> AI3_START --> AI3_CLASSIFY --> AI3_SENTIMENT --> AI3_KB
+    AI3_KB --> AI3_GENERATE --> AI3_VOICE --> AI3_ESCALATE --> AI3_LEARN
+    
+    N8N --> AI4_START --> AI4_ANALYZE --> AI4_PRICE --> AI4_COPYWRITE
+    AI4_COPYWRITE --> AI4_DISCOUNT --> AI4_TIME --> AI4_CHANNEL --> AI4_AB
+    
+    N8N --> AI5_START --> AI5_SENTIMENT --> AI5_TOPICS --> AI5_RESPOND
+    AI5_RESPOND --> AI5_INSIGHTS --> AI5_ALERT --> AI5_IMPROVE --> AI5_FAKE
+    
+    N8N --> AI6_START --> AI6_PROFILE --> AI6_CONTENT --> AI6_COPY
+    AI6_COPY --> AI6_AUDIENCE --> AI6_BUDGET --> AI6_CREATIVE --> AI6_REPORT
+    
+    N8N --> AI7_START --> AI7_CLEAN --> AI7_ANALYZE --> AI7_FORECAST
+    AI7_FORECAST --> AI7_COMPETE --> AI7_RECOMMEND --> AI7_NARRATE --> AI7_PRESENT
+    
+    N8N --> AI8_START --> AI8_TITLE --> AI8_DESC --> AI8_TAGS
+    AI8_TAGS --> AI8_IMAGE --> AI8_PRICE --> AI8_BUNDLE --> AI8_TREND
+    
+    %% Knowledge Base Connections
+    AI3_KB & AI3_LEARN --> VECTOR
+    AI1_SEGMENT & AI6_PROFILE --> CUSTOMER
+    AI2_EXTERNAL & AI7_COMPETE --> MARKET
+    AI8_TAGS & AI8_BUNDLE --> KNOWLEDGE
+    
+    %% Training Pipeline
+    N8N --> COLLECT --> LABEL --> TRAIN --> VALIDATE --> DEPLOY --> MONITOR
+    MONITOR --> N8N
+    
+    %% Real-time Processing
+    SHOP --> STREAM --> PROCESS --> CACHE --> WEBHOOK
+    PROCESS <--> N8N
+    
+    %% Styling
+    classDef shopifyStyle fill:#95BF47,stroke:#5E7F2F,stroke-width:3px,color:#fff
+    classDef n8nStyle fill:#FF6D5A,stroke:#EA4B39,stroke-width:3px,color:#fff
+    classDef aiStyle fill:#7C3AED,stroke:#5B21B6,stroke-width:3px,color:#fff
+    classDef workflowStyle fill:#4ECDC4,stroke:#2FA39A,stroke-width:2px,color:#fff
+    classDef aiServiceStyle fill:#F59E0B,stroke:#D97706,stroke-width:2px,color:#fff
+    classDef dbStyle fill:#6C5CE7,stroke:#4834D4,stroke-width:2px,color:#fff
+    
+    class SHOP shopifyStyle
+    class N8N n8nStyle
+    class AIServices,OPENAI,CLAUDE,REPLICATE,HUGGING,WHISPER,LANGCHAIN,PINECONE,COHERE aiServiceStyle
+    class AIWF1,AIWF2,AIWF3,AIWF4,AIWF5,AIWF6,AIWF7,AIWF8 workflowStyle
+    class AIKB,AITrain,RealTime aiStyle
+    class VECTOR,KNOWLEDGE,CUSTOMER,MARKET dbStyle

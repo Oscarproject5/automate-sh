@@ -1,0 +1,159 @@
+{
+  "name": "Inventory Forecast - Simple",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "schedule",
+      "name": "Daily Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "resource": "product",
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "fields": "id,title,variants"
+        }
+      },
+      "id": "get-products",
+      "name": "Get All Products",
+      "type": "n8n-nodes-base.shopify",
+      "typeVersion": 1,
+      "position": [450, 300],
+      "credentials": {
+        "shopifyAccessTokenApi": {
+          "id": "1",
+          "name": "Shopify Access Token account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process all products and their inventory\nconst products = $input.all();\nconst inventoryReport = [];\nlet totalProducts = 0;\nlet totalVariants = 0;\nlet lowStockItems = [];\nlet outOfStockItems = [];\n\nfor (const item of products) {\n  const product = item.json;\n  totalProducts++;\n  \n  if (product.variants && Array.isArray(product.variants)) {\n    for (const variant of product.variants) {\n      totalVariants++;\n      \n      const stockLevel = variant.inventory_quantity || 0;\n      const variantInfo = {\n        product_title: product.title,\n        variant_title: variant.title || 'Default',\n        sku: variant.sku || 'No SKU',\n        price: variant.price,\n        stock_level: stockLevel,\n        status: stockLevel === 0 ? 'OUT_OF_STOCK' : stockLevel < 10 ? 'LOW_STOCK' : 'IN_STOCK'\n      };\n      \n      inventoryReport.push(variantInfo);\n      \n      if (stockLevel === 0) {\n        outOfStockItems.push(variantInfo);\n      } else if (stockLevel < 10) {\n        lowStockItems.push(variantInfo);\n      }\n    }\n  }\n}\n\nreturn {\n  summary: {\n    total_products: totalProducts,\n    total_variants: totalVariants,\n    out_of_stock_count: outOfStockItems.length,\n    low_stock_count: lowStockItems.length,\n    report_date: new Date().toISOString()\n  },\n  alerts: {\n    out_of_stock: outOfStockItems,\n    low_stock: lowStockItems\n  },\n  full_inventory: inventoryReport\n};"
+      },
+      "id": "process",
+      "name": "Process Inventory",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "content": "Analyze this inventory data and provide actionable recommendations:\n\n{{ JSON.stringify($json) }}\n\nProvide a forecast report with:\n1. immediate_actions: What needs to be reordered TODAY\n2. week_forecast: What will run out this week (assume 5 units/day average)\n3. reorder_list: Specific products and quantities to order\n4. inventory_health: Overall assessment (good/warning/critical)\n5. cost_estimate: Estimated reorder cost based on prices\n\nFormat as JSON for easy parsing."
+            }
+          ]
+        }
+      },
+      "id": "ai-forecast",
+      "name": "Generate Forecast",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [850, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "1",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://inspection-webcast-ecommerce-detective.trycloudflare.com/api/inventory/forecast",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "inventory_data",
+              "value": "={{ $('Process Inventory').item.json }}"
+            },
+            {
+              "name": "ai_forecast",
+              "value": "={{ $json }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "save",
+      "name": "Save to Backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1050, 300]
+    }
+  ],
+  "connections": {
+    "Daily Check": {
+      "main": [
+        [
+          {
+            "node": "Get All Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Products": {
+      "main": [
+        [
+          {
+            "node": "Process Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Inventory": {
+      "main": [
+        [
+          {
+            "node": "Generate Forecast",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Forecast": {
+      "main": [
+        [
+          {
+            "node": "Save to Backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "aoscar"
+  },
+  "tags": ["shopify", "inventory", "simple"]
+}

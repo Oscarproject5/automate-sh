@@ -1,0 +1,221 @@
+{
+  "name": "Shopify Inventory Forecasting - Fixed",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Daily Inventory Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "resource": "product",
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "fields": "id,title,variants,product_type,vendor"
+        }
+      },
+      "id": "get-inventory",
+      "name": "Get Products with Inventory",
+      "type": "n8n-nodes-base.shopify",
+      "typeVersion": 1,
+      "position": [450, 300],
+      "credentials": {
+        "shopifyAccessTokenApi": {
+          "id": "1",
+          "name": "Shopify Access Token account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "order",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 100,
+        "options": {
+          "createdAtMin": "={{ new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString() }}",
+          "status": "any"
+        }
+      },
+      "id": "get-sales",
+      "name": "Get 30-Day Sales",
+      "type": "n8n-nodes-base.shopify",
+      "typeVersion": 1,
+      "position": [450, 500],
+      "credentials": {
+        "shopifyAccessTokenApi": {
+          "id": "1",
+          "name": "Shopify Access Token account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "merge-data",
+      "name": "Merge Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [650, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract inventory data\nconst products = $input.first().json;\nconst orders = $input.last().json;\n\n// Process inventory levels\nconst inventory = [];\nfor (const product of products) {\n  if (product.variants) {\n    for (const variant of product.variants) {\n      inventory.push({\n        product_title: product.title,\n        variant_title: variant.title,\n        sku: variant.sku,\n        inventory_quantity: variant.inventory_quantity || 0,\n        price: variant.price,\n        product_id: product.id,\n        variant_id: variant.id\n      });\n    }\n  }\n}\n\n// Calculate sales velocity\nconst salesByProduct = {};\nfor (const order of orders) {\n  if (order.line_items) {\n    for (const item of order.line_items) {\n      const key = item.product_id;\n      if (!salesByProduct[key]) {\n        salesByProduct[key] = 0;\n      }\n      salesByProduct[key] += item.quantity;\n    }\n  }\n}\n\nreturn {\n  inventory: inventory,\n  sales_30_days: salesByProduct,\n  analysis_date: new Date().toISOString()\n};"
+      },
+      "id": "process-data",
+      "name": "Process Inventory Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [850, 400]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "content": "Analyze inventory and provide actionable insights:\n\nInventory Data: {{ JSON.stringify($json.inventory) }}\n30-Day Sales: {{ JSON.stringify($json.sales_30_days) }}\n\nProvide analysis in JSON format with these keys:\n1. low_stock_alerts: Array of products with less than 7 days of inventory\n2. overstock_items: Products with more than 90 days of inventory\n3. reorder_recommendations: Specific quantities and timing\n4. top_performers: Best selling products\n5. action_priority: immediate/high/medium/low\n6. summary: Brief overview of inventory health"
+            }
+          ]
+        }
+      },
+      "id": "ai-forecast",
+      "name": "AI Inventory Analysis",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [1050, 400],
+      "credentials": {
+        "openAiApi": {
+          "id": "1",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://inspection-webcast-ecommerce-detective.trycloudflare.com/api/inventory/forecast",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "analysis",
+              "value": "={{ $json }}"
+            },
+            {
+              "name": "raw_inventory",
+              "value": "={{ $('Process Inventory Data').item.json.inventory }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "save-forecast",
+      "name": "Save to Backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1250, 400]
+    }
+  ],
+  "connections": {
+    "Daily Inventory Check": {
+      "main": [
+        [
+          {
+            "node": "Get Products with Inventory",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get 30-Day Sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Products with Inventory": {
+      "main": [
+        [
+          {
+            "node": "Merge Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get 30-Day Sales": {
+      "main": [
+        [
+          {
+            "node": "Merge Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Data": {
+      "main": [
+        [
+          {
+            "node": "Process Inventory Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Inventory Data": {
+      "main": [
+        [
+          {
+            "node": "AI Inventory Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Inventory Analysis": {
+      "main": [
+        [
+          {
+            "node": "Save to Backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "aoscar"
+  },
+  "tags": ["shopify", "inventory", "forecasting"]
+}

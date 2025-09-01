@@ -1,0 +1,137 @@
+{
+  "name": "Shopify Order Analysis",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopify-order-webhook",
+        "responseMode": "onReceived",
+        "responseData": "firstEntryJson",
+        "responsePropertyName": "data"
+      },
+      "id": "webhook-trigger",
+      "name": "Shopify Order Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:4000/api/webhooks/shopify",
+        "authentication": "none",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Shopify-Topic",
+              "value": "orders/create"
+            },
+            {
+              "name": "X-Shopify-Hmac-SHA256",
+              "value": "={{ $json.headers['x-shopify-hmac-sha256'] }}"
+            },
+            {
+              "name": "X-Shopify-Shop-Domain",
+              "value": "interstellarfinds.myshopify.com"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "",
+              "value": "={{ JSON.stringify($json.body) }}"
+            }
+          ]
+        }
+      },
+      "id": "http-request",
+      "name": "Send to Backend API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "content": "Analyze this Shopify order and provide insights:\n\n{{ JSON.stringify($json.body) }}\n\nProvide:\n1. Customer behavior patterns\n2. Product performance insights\n3. Pricing optimization suggestions\n4. Upsell/cross-sell opportunities"
+            }
+          ]
+        }
+      },
+      "id": "openai-analysis",
+      "name": "AI Order Analysis",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [650, 300],
+      "disabled": false
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "collection": "order_analysis",
+        "fields": {
+          "order_id": "={{ $json.body.id }}",
+          "customer_id": "={{ $json.body.customer.id }}",
+          "total_price": "={{ $json.body.total_price }}",
+          "analysis": "={{ $json.output }}",
+          "created_at": "={{ new Date().toISOString() }}"
+        }
+      },
+      "id": "database-save",
+      "name": "Save Analysis",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.4,
+      "position": [850, 300],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Shopify Order Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send to Backend API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Backend API": {
+      "main": [
+        [
+          {
+            "node": "AI Order Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Order Analysis": {
+      "main": [
+        [
+          {
+            "node": "Save Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "aoscar"
+  },
+  "tags": []
+}

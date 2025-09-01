@@ -1,0 +1,284 @@
+{
+  "name": "Shopify Inventory Forecasting - Predictive",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Daily Inventory Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "resource": "product",
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "fields": "id,title,variants,product_type,vendor"
+        }
+      },
+      "id": "get-inventory",
+      "name": "Get Products with Inventory",
+      "type": "n8n-nodes-base.shopify",
+      "typeVersion": 1,
+      "position": [450, 300],
+      "credentials": {
+        "shopifyAccessTokenApi": {
+          "id": "1",
+          "name": "Shopify Access Token account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "order",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 100,
+        "options": {
+          "createdAtMin": "={{ new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString() }}",
+          "status": "any"
+        }
+      },
+      "id": "get-sales",
+      "name": "Get 30-Day Sales",
+      "type": "n8n-nodes-base.shopify",
+      "typeVersion": 1,
+      "position": [450, 500],
+      "credentials": {
+        "shopifyAccessTokenApi": {
+          "id": "1",
+          "name": "Shopify Access Token account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "merge-data",
+      "name": "Merge Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [650, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract inventory data\nconst products = $input.first().json;\nconst orders = $input.last().json;\n\n// Process inventory levels\nconst inventory = [];\nfor (const product of products) {\n  if (product.variants) {\n    for (const variant of product.variants) {\n      inventory.push({\n        product_title: product.title,\n        variant_title: variant.title,\n        sku: variant.sku,\n        inventory_quantity: variant.inventory_quantity || 0,\n        price: variant.price,\n        product_id: product.id,\n        variant_id: variant.id\n      });\n    }\n  }\n}\n\n// Calculate daily sales rate for each product\nconst salesByProduct = {};\nconst dailySalesRate = {};\n\nfor (const order of orders) {\n  if (order.line_items) {\n    for (const item of order.line_items) {\n      const key = item.product_id;\n      if (!salesByProduct[key]) {\n        salesByProduct[key] = 0;\n      }\n      salesByProduct[key] += item.quantity;\n    }\n  }\n}\n\n// Calculate daily rate (30-day total / 30)\nfor (const productId in salesByProduct) {\n  dailySalesRate[productId] = salesByProduct[productId] / 30;\n}\n\nreturn {\n  inventory: inventory,\n  sales_30_days: salesByProduct,\n  daily_sales_rate: dailySalesRate,\n  analysis_date: new Date().toISOString()\n};"
+      },
+      "id": "process-data",
+      "name": "Calculate Sales Velocity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [850, 400]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "content": "You are an inventory forecasting AI. Use the sales velocity data to predict future inventory needs.\n\nCurrent Inventory: {{ JSON.stringify($json.inventory) }}\n30-Day Sales Total: {{ JSON.stringify($json.sales_30_days) }}\nDaily Sales Rate: {{ JSON.stringify($json.daily_sales_rate) }}\n\nProvide PREDICTIVE FORECASTING in JSON format:\n\n1. stockout_predictions: Array of products with:\n   - product_name\n   - current_stock\n   - daily_burn_rate\n   - days_until_stockout (calculate: current_stock / daily_burn_rate)\n   - stockout_date (exact date)\n   - recommended_reorder_date (14 days before stockout)\n   - recommended_reorder_quantity (45 days of stock)\n\n2. next_7_days_forecast:\n   - products_going_out_of_stock (list)\n   - expected_revenue_loss_if_stockout\n   - urgent_reorders_needed\n\n3. next_30_days_forecast:\n   - total_units_needed_per_product\n   - recommended_purchase_orders\n   - optimal_reorder_schedule\n\n4. seasonal_adjustments:\n   - trending_up_products (increasing sales velocity)\n   - trending_down_products (decreasing sales velocity)\n   - recommended_stock_adjustments\n\n5. inventory_health_score: (0-100)\n   - Calculate based on stockout risk and overstock levels\n\n6. action_items:\n   - immediate_actions (today)\n   - this_week_actions\n   - this_month_planning\n\nUse mathematical calculations for accurate predictions. For products with 0 sales, mark as 'overstock'."
+            }
+          ]
+        }
+      },
+      "id": "ai-forecast",
+      "name": "AI Predictive Forecast",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [1050, 400],
+      "credentials": {
+        "openAiApi": {
+          "id": "1",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "urgent",
+              "leftValue": "={{ $json.stockout_predictions.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "larger"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-urgent",
+      "name": "Check If Urgent",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1250, 400]
+    },
+    {
+      "parameters": {
+        "content": "## 🚨 URGENT INVENTORY ALERT\n\nProducts predicted to stock out soon!\n\nThis would trigger email/Slack notification",
+        "height": 150,
+        "width": 300
+      },
+      "id": "alert-note",
+      "name": "Send Alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1450, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://inspection-webcast-ecommerce-detective.trycloudflare.com/api/inventory/forecast",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "forecast",
+              "value": "={{ $json }}"
+            },
+            {
+              "name": "raw_data",
+              "value": "={{ $('Calculate Sales Velocity').item.json }}"
+            },
+            {
+              "name": "forecast_date",
+              "value": "={{ new Date().toISOString() }}"
+            },
+            {
+              "name": "next_reorder_date",
+              "value": "={{ $json.stockout_predictions?.[0]?.recommended_reorder_date || 'No urgent reorders' }}"
+            }
+          ]
+        }
+      },
+      "id": "save-forecast",
+      "name": "Save Forecast to Backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1450, 500]
+    }
+  ],
+  "connections": {
+    "Daily Inventory Check": {
+      "main": [
+        [
+          {
+            "node": "Get Products with Inventory",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get 30-Day Sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Products with Inventory": {
+      "main": [
+        [
+          {
+            "node": "Merge Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get 30-Day Sales": {
+      "main": [
+        [
+          {
+            "node": "Merge Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Data": {
+      "main": [
+        [
+          {
+            "node": "Calculate Sales Velocity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Sales Velocity": {
+      "main": [
+        [
+          {
+            "node": "AI Predictive Forecast",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Predictive Forecast": {
+      "main": [
+        [
+          {
+            "node": "Check If Urgent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If Urgent": {
+      "main": [
+        [
+          {
+            "node": "Send Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Forecast to Backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "aoscar"
+  },
+  "tags": ["shopify", "inventory", "forecasting", "predictive"]
+}
